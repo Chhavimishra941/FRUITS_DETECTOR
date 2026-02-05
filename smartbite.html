@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartBite AI Pro: Your Ultimate Food Analyst</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #d4ecaf; /* gray-50 */;
+        }
+
+        /* Hero Section Background */
+        .hero-section {
+            background-image: linear-gradient(rgba(6, 6, 6, 0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1887&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Custom Loader */
+        .loader {
+            border: 4px solid #E5E7EB;
+            border-top: 4px solid #559dd4; /* emerald-500 */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Tab Styles */
+        .tab-btn.active {
+            border-color: #1cc6d5;
+            color: #0fe7fb;
+            background-color: #ECFDF5;
+        }
+        
+        .page-content {
+            display: none;
+            animation: fadeIn 0.6s ease-in-out;
+        }
+        .page-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        #cameraFeed { transform: scaleX(-1); }
+
+        /* Hide scrollbar utility */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <header class="bg-white/80 backdrop-blur-lg fixed top-0 left-0 right-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <a href="#" class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><path d="M12 6V2H8"/><path d="m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z"/><path d="M12 12v.01"/><path d="M16 12v.01"/><path d="M8 12v.01"/></svg>
+                <span class="text-xl font-bold text-gray-800">SmartBite AI</span>
+            </a>
+            <div class="hidden md:flex items-center space-x-2">
+                <a href="#analyzer" class="nav-link px-4 py-2 text-gray-600 font-semibold hover:text-emerald-500 transition-colors">Analyzer</a>
+                <a href="#journal" class="nav-link px-4 py-2 text-gray-600 font-semibold hover:text-emerald-500 transition-colors">Food Journal</a>
+                <a href="#dashboard" class="nav-link px-4 py-2 text-gray-600 font-semibold hover:text-emerald-500 transition-colors">Dashboard</a>
+            </div>
+             <a href="#analyzer" class="md:hidden bg-emerald-500 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-emerald-600 transition-all">
+                Analyze
+            </a>
+        </nav>
+    </header>
+
+    <main class="pt-20">
+        <section class="hero-section text-white text-center py-20 px-4">
+            <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-4" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">Understand Your Food</h1>
+            <p class="text-xl max-w-2xl mx-auto mb-8" style="text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">Snap a picture, get instant insights. Nutrition, freshness, and health advice at your fingertips.</p>
+            <a href="#analyzer" class="bg-emerald-500 text-white font-bold py-3 px-8 rounded-lg shadow-xl hover:bg-emerald-600 transition-all text-lg transform hover:scale-105">
+                Start Analyzing Now
+            </a>
+        </section>
+
+        <div class="container mx-auto px-4 py-12">
+            <section id="analyzer" class="page-content active">
+                <main class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                    <div class="lg:col-span-1 flex flex-col gap-8">
+                        <div class="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
+                            <div class="relative w-full aspect-video bg-gray-100 rounded-xl flex items-center justify-center overflow-hidden mb-4 border border-gray-200">
+                                <img id="imagePreview" src="https://placehold.co/600x400/ECFDF5/10B981?text=Your+Meal" alt="Food preview" class="w-full h-full object-cover">
+                                <video id="cameraFeed" class="absolute top-0 left-0 w-full h-full object-cover hidden" autoplay playsinline></video>
+                                <canvas id="canvas" class="hidden"></canvas>
+                                <div id="cameraMessage" class="absolute inset-0 flex flex-col items-center justify-center bg-black bg-opacity-60 text-white p-4 text-center hidden"><i data-lucide="camera" class="w-12 h-12 mb-2"></i><p>Position your food and press "Capture".</p></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <button id="uploadBtn" class="w-full flex items-center justify-center gap-2 bg-white text-gray-700 font-semibold py-2.5 px-4 rounded-lg border border-gray-300 hover:bg-gray-50 transition-all"><i data-lucide="upload" class="w-5 h-5"></i> Upload</button>
+                                <input type="file" id="fileInput" accept="image/*" class="hidden">
+                                <button id="cameraBtn" class="w-full flex items-center justify-center gap-2 bg-white text-gray-700 font-semibold py-2.5 px-4 rounded-lg border border-gray-300 hover:bg-gray-50 transition-all"><i data-lucide="camera" class="w-5 h-5"></i> <span id="cameraBtnText">Camera</span></button>
+                            </div>
+                            <button id="analyzeBtn" class="w-full flex items-center justify-center gap-3 bg-orange-500 text-white font-bold py-3 px-4 rounded-lg shadow-lg hover:bg-orange-600 transition-all disabled:bg-gray-400 disabled:cursor-not-allowed" disabled><i data-lucide="sparkles" class="w-6 h-6"></i> Analyze Food</button>
+                            <button id="resetBtn" class="w-full text-center text-sm text-gray-500 hover:text-emerald-600 mt-4 font-medium">Start Over</button>
+                        </div>
+                    </div>
+                    <div id="resultsSection" class="lg:col-span-2 hidden">
+                        <div id="loader" class="flex flex-col justify-center items-center py-12 hidden bg-white rounded-2xl shadow-lg"><div class="loader"></div><p class="mt-4 text-lg text-gray-600">AI is analyzing your image...</p></div>
+                        <div id="errorMessage" class="hidden bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg" role="alert"><p class="font-bold">Analysis Failed</p><p id="errorText">Something went wrong.</p></div>
+                        <div id="resultsContainer" class="hidden bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
+                            <div class="flex border-b border-gray-200 mb-6"><button class="tab-btn active font-semibold text-gray-600 py-2 px-4 border-b-2 border-transparent" data-tab="overview">Overview</button><button class="tab-btn font-semibold text-gray-600 py-2 px-4 border-b-2 border-transparent" data-tab="nutrition">Nutrition</button><button class="tab-btn font-semibold text-gray-600 py-2 px-4 border-b-2 border-transparent" data-tab="health">Health Advice</button></div>
+                            <div id="overview" class="tab-content active"><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="bg-gray-50 rounded-xl p-6"><h3 class="text-lg font-semibold text-gray-500 mb-2">Identified Food</h3><p id="foodName" class="text-4xl font-bold text-emerald-600"></p></div><div class="bg-gray-50 rounded-xl p-6"><h3 class="text-lg font-semibold text-gray-500 mb-4">Estimated Freshness</h3><div class="w-full bg-gray-200 rounded-full h-6"><div id="freshnessBar" class="h-6 rounded-full flex items-center justify-center text-white font-bold text-sm" style="transition: width 1.5s ease-in-out;"><span id="freshnessScore"></span></div></div><p id="freshnessJustification" class="text-sm text-gray-600 mt-3"></p></div></div></div>
+                            <div id="nutrition" class="tab-content"><div class="p-2"><h3 class="text-xl font-bold text-gray-800 mb-4">Nutritional Values (est. per 100g)</h3><div id="nutritionList" class="space-y-4"></div></div></div>
+                            <div id="health" class="tab-content"><div class="p-2"><h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2"><i data-lucide="shield-check" class="w-6 h-6 text-emerald-500"></i>Health Considerations</h3><div id="healthRisks" class="text-gray-700 text-base leading-relaxed prose"></div></div></div>
+                        </div>
+                    </div>
+                    <div id="initialState" class="lg:col-span-2 flex flex-col items-center justify-center bg-white/60 backdrop-blur-sm rounded-2xl shadow-lg p-10 text-center h-full border border-dashed"><i data-lucide="utensils-crossed" class="w-24 h-24 text-gray-400 mb-4"></i><h2 class="text-2xl font-bold text-gray-700">Your Analysis Awaits</h2><p class="text-gray-500 mt-2">Upload or snap a photo of your meal to begin.</p></div>
+                </main>
+            </section>
+
+            <section id="journal" class="page-content">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-gray-800">My Food Journal</h2>
+                    <p class="text-gray-500 mt-2">A history of your recent food analyses.</p>
+                </div>
+                <div id="journalList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    </div>
+                <div id="noJournalMessage" class="hidden text-center py-12"><i data-lucide="book-open-check" class="w-24 h-24 text-gray-300 mx-auto mb-4"></i><h3 class="text-xl font-semibold text-gray-600">Your Journal is Empty</h3><p class="text-gray-500">Start analyzing food to build your journal.</p></div>
+            </section>
+
+            <section id="dashboard" class="page-content">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-gray-800">Your Dashboard</h2>
+                    <p class="text-gray-500 mt-2">An overview of your eating habits based on your journal.</p>
+                </div>
+                <div id="dashboardContent" class="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
+                    <h3 class="text-xl font-bold text-gray-700 mb-4">Frequently Analyzed Foods</h3>
+                    <div class="w-full max-w-lg mx-auto">
+                        <canvas id="foodChart"></canvas>
+                    </div>
+                </div>
+                <div id="noDashboardMessage" class="hidden text-center py-12"><i data-lucide="pie-chart" class="w-24 h-24 text-gray-300 mx-auto mb-4"></i><h3 class="text-xl font-semibold text-gray-600">Not Enough Data</h3><p class="text-gray-500">Analyze a few more items to see your dashboard.</p></div>
+            </section>
+        </div>
+    </main>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- DOM References ---
+        const pageContents = document.querySelectorAll('.page-content');
+        const navLinks = document.querySelectorAll('.nav-link, .hero-section a');
+        const imagePreview = document.getElementById('imagePreview');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const cameraBtnText = document.getElementById('cameraBtnText');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const resultsSection = document.getElementById('resultsSection');
+        const loader = document.getElementById('loader');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const cameraFeed = document.getElementById('cameraFeed');
+        const cameraMessage = document.getElementById('cameraMessage');
+        const canvas = document.getElementById('canvas');
+        const initialState = document.getElementById('initialState');
+        const historyList = document.getElementById('historyList'); // Legacy, can be removed
+        const journalList = document.getElementById('journalList');
+        const noJournalMessage = document.getElementById('noJournalMessage');
+        const dashboardContent = document.getElementById('dashboardContent');
+        const noDashboardMessage = document.getElementById('noDashboardMessage');
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        // --- State Management ---
+        let base64Image = null;
+        let cameraStream = null;
+        let foodChart = null;
+        
+        // --- NAVIGATION ---
+        const showPage = (pageId) => {
+            pageContents.forEach(page => {
+                page.classList.toggle('active', page.id === pageId);
+            });
+            if (pageId === 'dashboard') renderDashboard();
+            if (pageId === 'journal') renderJournal();
+        };
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const pageId = link.getAttribute('href').substring(1);
+                showPage(pageId);
+                const targetElement = document.getElementById(pageId);
+                if (targetElement) {
+                    window.scrollTo({
+                        top: targetElement.offsetTop - 80, // Offset for fixed header
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // --- CORE FUNCTIONS ---
+        const handleReset = () => {
+            base64Image = null;
+            imagePreview.src = 'https://placehold.co/600x400/ECFDF5/10B981?text=Your+Meal';
+            fileInput.value = '';
+            stopCamera();
+            analyzeBtn.disabled = true;
+            resultsSection.classList.add('hidden');
+            initialState.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+        };
+
+        const handleImageUpload = (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                stopCamera();
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    base64Image = e.target.result.split(',')[1];
+                    analyzeBtn.disabled = false;
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        const toggleCamera = () => cameraStream ? capturePhoto() : startCamera();
+
+        const startCamera = async () => {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                cameraFeed.srcObject = cameraStream;
+                cameraFeed.classList.remove('hidden');
+                imagePreview.classList.add('hidden');
+                cameraMessage.classList.remove('hidden');
+                cameraBtnText.textContent = 'Capture';
+                cameraBtn.querySelector('i').setAttribute('data-lucide', 'aperture');
+                lucide.createIcons();
+                analyzeBtn.disabled = true;
+            } catch (err) {
+                displayError("Could not access the camera. Please check permissions.");
+            }
+        };
+
+        const stopCamera = () => {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+                cameraFeed.classList.add('hidden');
+                cameraMessage.classList.add('hidden');
+                imagePreview.classList.remove('hidden');
+                cameraBtnText.textContent = 'Camera';
+                cameraBtn.querySelector('i').setAttribute('data-lucide', 'camera');
+                lucide.createIcons();
+            }
+        };
+        
+        const capturePhoto = () => {
+            const context = canvas.getContext('2d');
+            canvas.width = cameraFeed.videoWidth;
+            canvas.height = cameraFeed.videoHeight;
+            context.translate(canvas.width, 0);
+            context.scale(-1, 1);
+            context.drawImage(cameraFeed, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg');
+            imagePreview.src = dataUrl;
+            base64Image = dataUrl.split(',')[1];
+            stopCamera();
+            analyzeBtn.disabled = false;
+        };
+
+        const handleAnalysis = async () => {
+            if (!base64Image) { displayError("Please select an image first."); return; }
+            
+            resultsSection.classList.remove('hidden');
+            resultsContainer.classList.add('hidden');
+            initialState.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+            loader.classList.remove('hidden');
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = `<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Analyzing...`;
+
+            try {
+                const result = await callGeminiAPI(base64Image);
+                const resultWithMeta = { ...result, id: Date.now(), timestamp: new Date().toISOString(), image: `data:image/jpeg;base64,${base64Image}` };
+                displayResults(resultWithMeta);
+                saveToHistory(resultWithMeta);
+            } catch (error) {
+                displayError(error.message || "Failed to analyze the image. The AI model might be busy.");
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = '<i data-lucide="sparkles" class="w-6 h-6"></i> Analyze Food';
+                lucide.createIcons();
+            }
+        };
+
+        const callGeminiAPI = async (imageData) => {
+            const apiKey = "AIzaSyAfTPFI4BVX6g2hEl5oJPc8Y622oTsZKNg"; 
+            // FIX: Changed "gemini-2.5-flash-latest" to the standard ID "gemini-2.5-flash"
+            const model = "gemini-2.5-flash"; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+            const systemPrompt = `You are an expert food analyst. Return ONLY a valid JSON object. Do not include markdown. The JSON structure: { "foodName": "string", "freshness": { "score": number (0-100), "justification": "string" }, "nutrition": { "Calories": "string", "Protein": "string", "Carbohydrates": "string", "Fat": "string", "Vitamins": "string" }, "healthRisks": "string (comprehensive summary in 2-3 sentences. Use paragraphs.)" }. If not food, return { "error": "The uploaded image does not appear to be food." }. Be concise but informative.`;
+            const payload = { systemInstruction: { parts: [{ text: systemPrompt }] }, contents: [{ parts: [{ text: "Analyze this." }, { inlineData: { mimeType: "image/jpeg", data: imageData } }] }], generationConfig: { responseMimeType: "application/json" } };
+            
+            const response = await fetch(apiUrl, { 
+                method: 'POST', 
+                headers: { 'Content-Type': 'application/json' }, 
+                body: JSON.stringify(payload) 
+            });
+            
+            if (!response.ok) { 
+                const errorData = await response.json(); 
+                // Enhanced error logging for debugging
+                const errorMessage = errorData.error?.message || `API Error: ${response.status}`;
+                throw new Error(errorMessage); 
+            }
+            
+            const result = await response.json();
+            // Check if the first part exists before trying to parse
+            const responseText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!responseText) {
+                 throw new Error("API response was empty or malformed.");
+            }
+            
+            const parsedJson = JSON.parse(responseText);
+            if (parsedJson.error) { throw new Error(parsedJson.error); }
+            return parsedJson;
+        };
+        
+        const displayResults = (data) => {
+            loader.classList.add('hidden');
+            resultsContainer.classList.remove('hidden');
+            document.getElementById('foodName').textContent = data.foodName || 'N/A';
+            const { score = 0, justification = '' } = data.freshness || {};
+            const freshnessBar = document.getElementById('freshnessBar');
+            document.getElementById('freshnessScore').textContent = `${score}%`;
+            setTimeout(() => {
+                freshnessBar.style.width = `${score}%`;
+                if (score < 40) freshnessBar.style.backgroundColor = '#EF4444'; // red
+                else if (score < 70) freshnessBar.style.backgroundColor = '#F59E0B'; // amber
+                else freshnessBar.style.backgroundColor = '#22C55E'; // green
+            }, 100);
+            document.getElementById('freshnessJustification').textContent = justification;
+            const nutritionList = document.getElementById('nutritionList');
+            nutritionList.innerHTML = '';
+            const nutritionIcons = { Calories: 'flame', Protein: 'beef', Carbohydrates: 'croissant', Fat: 'egg-fried', Vitamins: 'carrot' };
+            Object.entries(data.nutrition || {}).forEach(([key, value]) => {
+                const icon = nutritionIcons[key] || 'dot';
+                nutritionList.innerHTML += `<div class="flex items-center justify-between text-base border-b border-gray-100 pb-3"><div class="flex items-center gap-4"><i data-lucide="${icon}" class="w-6 h-6 text-emerald-500"></i><span class="font-medium text-gray-700">${key}</span></div><span class="text-gray-900 font-semibold">${value}</span></div>`;
+            });
+            document.getElementById('healthRisks').innerHTML = (data.healthRisks || 'No risks identified.').replace(/\n/g, '<br>');
+            lucide.createIcons();
+            activateTab('overview');
+        };
+
+        const displayError = (message) => {
+            loader.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+            initialState.classList.add('hidden');
+            resultsSection.classList.remove('hidden');
+            errorText.textContent = message;
+            errorMessage.classList.remove('hidden');
+        };
+
+        const activateTab = (tabId) => {
+            tabButtons.forEach(button => button.classList.toggle('active', button.dataset.tab === tabId));
+            tabContents.forEach(content => content.classList.toggle('active', content.id === tabId));
+        };
+
+        // --- HISTORY & JOURNAL ---
+        const getHistory = () => JSON.parse(localStorage.getItem('foodAnalysisHistory')) || [];
+        const saveToHistory = (result) => {
+            let history = getHistory();
+            history.unshift(result);
+            if (history.length > 20) history = history.slice(0, 20);
+            localStorage.setItem('foodAnalysisHistory', JSON.stringify(history));
+        };
+
+        const renderJournal = () => {
+            const history = getHistory();
+            journalList.innerHTML = '';
+            if (history.length === 0) {
+                noJournalMessage.classList.remove('hidden');
+                return;
+            }
+            noJournalMessage.classList.add('hidden');
+            history.forEach(item => {
+                const date = new Date(item.timestamp);
+                journalList.innerHTML += `
+                    <div class="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden transform hover:-translate-y-1 transition-transform cursor-pointer">
+                        <img src="${item.image}" alt="${item.foodName}" class="w-full h-40 object-cover">
+                        <div class="p-4">
+                            <p class="font-bold text-lg text-gray-800">${item.foodName}</p>
+                            <p class="text-xs text-gray-500">${date.toLocaleDateString()}</p>
+                        </div>
+                    </div>`;
+            });
+        };
+
+        // --- DASHBOARD ---
+        const renderDashboard = () => {
+            const history = getHistory();
+            if (history.length < 3) {
+                dashboardContent.classList.add('hidden');
+                noDashboardMessage.classList.remove('hidden');
+                return;
+            }
+            dashboardContent.classList.remove('hidden');
+            noDashboardMessage.classList.add('hidden');
+            
+            const foodCounts = history.reduce((acc, item) => {
+                acc[item.foodName] = (acc[item.foodName] || 0) + 1;
+                return acc;
+            }, {});
+            
+            const labels = Object.keys(foodCounts);
+            const data = Object.values(foodCounts);
+            
+            const ctx = document.getElementById('foodChart').getContext('2d');
+            if(foodChart) {
+                foodChart.destroy();
+            }
+            foodChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Food Analysis Count',
+                        data: data,
+                        backgroundColor: ['#10B981', '#F97316', '#3B82F6', '#F59E0B', '#6366F1', '#EC4899'],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'top' },
+                        title: { display: false }
+                    }
+                }
+            });
+        };
+
+        // --- Event Listeners ---
+        uploadBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleImageUpload);
+        cameraBtn.addEventListener('click', toggleCamera);
+        analyzeBtn.addEventListener('click', handleAnalysis);
+        resetBtn.addEventListener('click', handleReset);
+        tabButtons.forEach(button => button.addEventListener('click', () => activateTab(button.dataset.tab)));
+        
+        // --- Initial Load ---
+        lucide.createIcons();
+        showPage('analyzer'); // Start on the analyzer page
+    });
+    </script>
+</body>
+</html>
